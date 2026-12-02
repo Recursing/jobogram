@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Check that the host is ready for the weekly Job Digest run.
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+cd "$PROJECT_DIR"
+
+if [[ -f /etc/job-digest.env ]]; then
+  set -a; . /etc/job-digest.env; set +a
+elif [[ -f "$PROJECT_DIR/.env" ]]; then
+  set -a; . "$PROJECT_DIR/.env"; set +a
+fi
+
+if command -v uv >/dev/null 2>&1; then
+  exec uv run --project "$PROJECT_DIR" python -m src.readiness "$@"
+elif [[ -x "$PROJECT_DIR/.venv/bin/python" ]]; then
+  exec "$PROJECT_DIR/.venv/bin/python" -m src.readiness "$@"
+else
+  echo "job-digest: no uv binary and no $PROJECT_DIR/.venv/bin/python — install one." >&2
+  exit 1
+fi

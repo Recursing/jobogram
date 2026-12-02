@@ -1,0 +1,17 @@
+[Unit]
+Description=the candidate job-search real-time Telegram feedback
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/job-digest
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/opt/job-digest/bin/collect-feedback --watch --timeout 10
+Restart=always
+RestartSec=5
+StandardOutput=append:/opt/job-digest/feedback.log
+StandardError=append:/opt/job-digest/feedback.log
+
+[Install]
+WantedBy=default.target

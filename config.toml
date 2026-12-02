@@ -1,0 +1,124 @@
+[run]
+threshold = 7
+exploration_floor = 6
+exploration_cap = 2
+job_cap = 10
+
+[schedule]
+timezone = "UTC"
+weekday = "monday"
+time = "09:00"
+
+[feedback]
+dir = "feedback/runs"
+rescore_weekly_cap = 10
+
+[scoring]
+screen_model = "gpt-6-luna"
+final_model = "gpt-6.2-sol"
+batch_size = 25
+timeout_sec = 900
+command = "codex"
+
+screen_threshold = 5
+[prefilter]
+max_age_days = 30
+age_exempt_max_days = 30
+age_exempt_sources = [
+    "80k", "pg", "ea-opps",
+    "ats-greenhouse", "ats-ashby", "ats-lever", "ats-workable",
+]
+reject_wrong_function = false
+reject_junior = false
+reject_blocker_languages = false
+language_exempt_sources = ["80k", "pg", "ea-opps"]
+reject_big_consulting = false
+
+[search_scope]
+countries = []
+cities = []
+aliases = ["Remote"]
+
+[sources.eighty_thousand_hours]
+enabled = true
+
+[sources.probably_good]
+enabled = false
+experience_levels = []
+workloads = []
+
+[sources.ea_opportunities]
+enabled = true
+include_continents = ["Remote"]
+include_types = ["Full-time", "Part-time"]
+
+[sources.global_jobs]
+enabled = true
+timeout_sec = 30
+detail_delay_sec = 0.2
+
+[sources.wttj]
+enabled = false
+results_per_query = 50
+pages_per_query = 1
+delay_sec = 1
+timeout_sec = 30
+hydrate_delay_sec = 10
+hydrate_max_jobs = 100
+queries = []
+
+[sources.jobs_ch]
+enabled = false
+queries = []
+
+[sources.ats]
+enabled = false
+boards = []
+
+[sources.arbeitnow]
+enabled = true
+max_pages = 3
+
+[sources.jobspy]
+enabled = false
+sites = ["indeed", "linkedin"]
+results_wanted = 50
+hours_old = 720      # 30 days
+delay_sec = 4
+linkedin_fetch_description = false
+
+[linkedin_hydration]
+delay_sec = 10
+jitter = 0.25
+max_jobs = 500
+timeout_sec = 20
+
+[impact_hydration]
+enabled = true
+max_jobs = 50
+delay_sec = 0.5
+timeout_sec = 20
+
+[sources.theirstack]
+enabled = false
+posted_at_max_age_days = 30
+limit_per_query = 25
+delay_sec = 1.0
+
+[sources.exa]
+enabled = false
+max_age_days = 30
+results_per_query = 15
+delay_sec = 0.5
+text_max_chars = 4000
+domains = [
+    "boards.greenhouse.io",
+    "jobs.lever.co",
+    "jobs.ashbyhq.com",
+    "apply.workable.com",
+    "jobs.personio.com",
+]
+wide_pass = true
+wide_results_per_query = 3
+wide_query_suffix = " job posting hiring"
+queries = []

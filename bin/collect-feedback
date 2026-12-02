@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Poll Telegram updates and store the candidate's reaction/reply feedback.
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+cd "$PROJECT_DIR"
+
+if [[ -f /etc/job-digest.env ]]; then
+  set -a; . /etc/job-digest.env; set +a
+elif [[ -f "$PROJECT_DIR/.env" ]]; then
+  set -a; . "$PROJECT_DIR/.env"; set +a
+else
+  echo "job-digest-feedback: no .env or /etc/job-digest.env found" >&2
+  exit 1
+fi
+
+if command -v uv >/dev/null 2>&1; then
+  exec uv run --frozen --project "$PROJECT_DIR" python -m src.telegram_feedback "$@"
+elif [[ -x "$PROJECT_DIR/.venv/bin/python" ]]; then
+  exec "$PROJECT_DIR/.venv/bin/python" -m src.telegram_feedback "$@"
+else
+  echo "job-digest-feedback: no uv binary and no $PROJECT_DIR/.venv/bin/python" >&2
+  exit 1
+fi

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Run the the candidate-jobs push. Safe to call more than weekly — the dedup store means
+# already-posted jobs won't repeat, and the per-run job cap prevents surges.
+#
+# Schedule is configured in config.toml and installed by `uv run python -m src.schedule --install`.
+
+set -euo pipefail
+
+# Resolve project root regardless of where the cron job's CWD is.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+cd "$PROJECT_DIR"
+
+# Load secrets. Supports either a project-local .env or /etc/job-digest.env.
+if [[ -f /etc/job-digest.env ]]; then
+  set -a; . /etc/job-digest.env; set +a
+elif [[ -f "$PROJECT_DIR/.env" ]]; then
+  set -a; . "$PROJECT_DIR/.env"; set +a
+else
+  echo "job-digest: no .env or /etc/job-digest.env found; expected one of:" >&2
+  echo "  $PROJECT_DIR/.env" >&2
+  echo "  /etc/job-digest.env" >&2
+  exit 1
+fi
+
+# Resolve a Python interpreter. Prefer uv (fast, repeatable) when available.
+if command -v uv >/dev/null 2>&1; then
+  exec uv run --frozen --project "$PROJECT_DIR" python -m src.main "$@"
+elif [[ -x "$PROJECT_DIR/.venv/bin/python" ]]; then
+  exec "$PROJECT_DIR/.venv/bin/python" -m src.main "$@"
+else
+  echo "job-digest: no uv binary and no $PROJECT_DIR/.venv/bin/python — install one." >&2
+  exit 1
+fi
