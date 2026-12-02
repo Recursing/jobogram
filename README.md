@@ -93,8 +93,21 @@ bin/run                             # Post matching jobs to Telegram
 bin/collect-feedback --watch        # Process reactions and deliver reminders
 ```
 
-The dry run still contacts the selected boards and uses Codex. Keep one feedback worker running per bot. The worker can act on explicit repository-change requests from the configured candidate and maintainer, so use a checkout and chat you control.
+The dry run still contacts the selected boards and uses Codex. Keep one feedback worker running per bot.
 
 To automate delivery, preview the cron entry with `uv run --locked python -m src.schedule`, then install it with `uv run --locked python -m src.schedule --install`. For a persistent feedback worker on Linux, adapt the paths and `PATH` in [the example systemd user unit](deploy/job-digest-feedback-user.service) before installing it.
+
+## Control Jobogram from Telegram
+
+With `bin/collect-feedback --watch` running, reply to a Jobogram message in the configured chat. The candidate and optional maintainer can also message the bot directly.
+
+| Example message | What Jobogram does |
+| --- | --- |
+| “Send me all the application links you posted in the last two weeks, in one list.” | Rebuilds a numbered list from jobs already delivered to the configured chat. Long lists span multiple Telegram messages. When a run posts job cards, Jobogram also sends a recap. |
+| “Show me more remote roles.” | Saves a preference for future scoring. |
+| “Start the weekly search on Tuesday at 09:00 Europe/London.” | Treats this as a recurring schedule change. With `crontab` available, the worker can update `config.toml` and install the new schedule. |
+| “From now on, include the location first in the recap.” | Treats this as a request to change future digests. The worker can use Codex to edit and test the change. |
+
+Only the Telegram user IDs configured as `TELEGRAM_CANDIDATE_ID` or `TELEGRAM_MAINTAINER_ID` can authorize repository changes. The worker tests proposed edits in an isolated copy and applies passing patches as uncommitted changes in the running checkout. Run the worker under a supervisor such as the example systemd unit so it can restart after applying a patch.
 
 Keep `.env`, the candidate profile, `state.db`, logs, and feedback records local. The offline test suite runs with `uv run --locked pytest -q`.
