@@ -2,6 +2,8 @@
 
 I built Jobogram for my sister, so curated job leads could come straight to her via Telegram and she can easily manage applications. It collects listings from job boards, ranks them against a candidate profile (based on her CV, stated preferences, and feedback on previous job leads), and sends her a digest with links to apply. Telegram reactions, application status, and reminders are saved in a local SQLite db.
 
+Jobogram can post to a private Telegram chat or a group chat where the candidate and others can follow the same digest.
+
 <img width="1230" height="2214" alt="image" src="https://github.com/user-attachments/assets/7ca3bbbd-60c8-4856-bb18-c33e569625bc" />
 
 
@@ -20,7 +22,9 @@ chmod 600 .env
 ### Connect Telegram
 
 1. Open [@BotFather](https://t.me/BotFather) in Telegram, send `/newbot`, and put the bot token in `TELEGRAM_BOT_TOKEN` in `.env`.
-2. Open a private chat with your bot and send `/start`. For group delivery, add the bot to your group and send a command addressed to it, such as `/start@your_bot_username`.
+2. Choose where Jobogram should post.
+   - **Private chat:** Open a chat with the bot and send `/start`.
+   - **Group chat:** Add the bot to the group, make sure it can send messages, and send `/start@your_bot_username` in the group. Use the group chat ID for `TELEGRAM_CHAT_ID`.
 3. Before starting the feedback worker, run the snippet below from the checkout. It prints the destination chat ID and the sender’s user ID for recent messages to the bot. Have the person receiving job recommendations send the command so you can identify their user ID.
 
 ```bash
@@ -99,7 +103,7 @@ To automate delivery, preview the cron entry with `uv run --locked python -m src
 
 ## Control Jobogram from Telegram
 
-With `bin/collect-feedback --watch` running, reply to a Jobogram message in the configured chat. The candidate and optional maintainer can also message the bot directly.
+With `bin/collect-feedback --watch` running, reply to a Jobogram message in the configured private chat or group. Replies to the bot work in groups with [Telegram privacy mode](https://core.telegram.org/bots/features#privacy-mode) enabled. The candidate and optional maintainer can also message the bot directly.
 
 | Example message | What Jobogram does |
 | --- | --- |
