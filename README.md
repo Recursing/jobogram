@@ -1,6 +1,9 @@
 # Jobogram
 
-I built Jobogram for my sister, Irene, so new job leads could come straight to her Telegram chat. It collects listings from job boards, ranks them against a candidate profile with the Codex CLI, and sends a digest with links to apply. Telegram reactions, application status, and reminders are saved in a local SQLite database.
+I built Jobogram for my sister, so curated job leads could come straight to her via Telegram and she can easily manage applications. It collects listings from job boards, ranks them against a candidate profile (based on her CV, stated preferences, and feedback on previous job leads), and sends her a digest with links to apply. Telegram reactions, application status, and reminders are saved in a local SQLite db.
+
+<img width="1230" height="2214" alt="image" src="https://github.com/user-attachments/assets/7ca3bbbd-60c8-4856-bb18-c33e569625bc" />
+
 
 ## Get started
 
