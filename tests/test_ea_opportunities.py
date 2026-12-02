@@ -1,15 +1,14 @@
 from __future__ import annotations
 
 import re
-import json
 from datetime import datetime, timezone
-from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
 from src.sources.base import deadline_has_passed
 from src.sources.ea_opportunities import (
-    EAOpportunitiesSource, _geo_matches, _opportunities_from_html,
+    API_URL, EAOpportunitiesSource, _geo_matches,
 )
 
 
@@ -48,44 +47,15 @@ def test_expired_deadline_is_rejected_but_future_and_missing_are_kept():
     assert not deadline_has_passed(None, now=now)
 
 
-def flight_html(opportunities):
-    record = '5b:' + json.dumps([
-        '$', '$L5a', None, {'opportunities': opportunities},
-    ]) + '\n'
-    # Split inside a JSON string, as Next's streaming transport may do.
-    middle = record.index('opportunities') + 5
-    return '<html>' + ''.join(
-        '<script>self.__next_f.push(' + json.dumps([1, chunk]) + ')</script>'
-        for chunk in ['2:I[12,[],"default"]\n' + record[:middle], record[middle:]]
-    ) + '</html>'
+@pytest.mark.parametrize('payload', [{'changed': 'schema'}, [None]])
+def test_invalid_opportunities_payload_is_a_source_failure(monkeypatch, payload):
+    response = Mock(json=Mock(return_value=payload))
+    monkeypatch.setattr('src.sources.ea_opportunities.requests.get', Mock(return_value=response))
+    with pytest.raises(RuntimeError, match='invalid opportunities payload'):
+        EAOpportunitiesSource({}).fetch()
 
 
-def test_streamed_props_preserve_escaped_text_and_split_chunks():
-    opportunities = [{
-        'id': 'rec-test', 'title': 'Operations "lead"',
-        'description': 'Responsibilities\nQualifications: English. Zürich.',
-    }]
-    assert _opportunities_from_html(flight_html(opportunities)) == opportunities
-
-
-def test_legacy_json_accepts_attribute_order_and_empty_board():
-    html = '<script type="application/json" nonce="x" id="__NEXT_DATA__">'
-    html += json.dumps({'props': {'pageProps': {'opportunities': []}}})
-    assert _opportunities_from_html(html + '</script>') == []
-
-
-@pytest.mark.parametrize('html', [
-    '<html>Site challenge</html>',
-    '<script id="__NEXT_DATA__">{"props":{"pageProps":{}}}</script>',
-    flight_html({'changed': 'schema'}),
-    flight_html([None]),
-])
-def test_missing_or_changed_payload_is_a_failure(html):
-    with pytest.raises(RuntimeError):
-        _opportunities_from_html(html)
-
-
-def test_streamed_fetch_applies_deadline_type_geography_and_identity(monkeypatch):
+def test_api_fetch_applies_deadline_type_geography_and_identity(monkeypatch):
     base = {
         'id': 'rec-good', 'title': 'Operations Manager',
         'opportunityTypes': ['Full-time'], 'locationFilter': ['Remote'],
@@ -99,13 +69,16 @@ def test_streamed_fetch_applies_deadline_type_geography_and_identity(monkeypatch
            {**base, 'id': 'volunteer', 'opportunityTypes': ['Volunteer']},
            {**base, 'id': 'us-only', 'locationFilter': ['Remote', 'USA'],
             'location': 'Remote (US)'}]
-    monkeypatch.setattr('src.sources.ea_opportunities.requests.get',
-                        lambda *a, **kw: SimpleNamespace(
-                            text=flight_html(ops), raise_for_status=lambda: None))
+    response = Mock(json=Mock(return_value=ops))
+    get = Mock(return_value=response)
+    monkeypatch.setattr('src.sources.ea_opportunities.requests.get', get)
     jobs = EAOpportunitiesSource({
         'include_continents': list(ALLOWED),
         'search_scope': {'countries': ['Italy'], 'aliases': ['Remote', 'Europe']},
     }).fetch()
+    assert get.call_args.args == (API_URL,)
+    assert get.call_args.kwargs['headers']['Accept'] == 'application/json'
+    response.raise_for_status.assert_called_once()
     assert len(jobs) == 1
     assert jobs[0].external_id == 'rec-good'
     assert jobs[0].employer == 'Impact Org'
